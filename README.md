@@ -36,7 +36,7 @@ Delivery is **at-least-once**. A crash after a consumer accepts a request but be
 ## Roadmap
 No planned items.
 
-## Prompt log
+## COdeZero dvelopment log
 
 ### Adaptive destination retry delays
 
