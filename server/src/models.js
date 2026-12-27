@@ -31,7 +31,7 @@ const delivery = new Schema({
   status: { type: String, enum: ['pending', 'queued', 'succeeded', 'dead', 'pulled'], default: 'pending', index: true },
   requestedBy: String,
   replay: { type: Boolean, default: false },
-  attempts: [{ _id: false, at: Date, status: Number, ms: Number, error: String, receiptVerified: Boolean }],
+  attempts: [{ _id: false, at: Date, status: Number, ms: Number, error: String, receipt: String, receiptVerified: Boolean }],
 }, opts);
 delivery.index({ createdAt: 1 }, { expireAfterSeconds: TTL });
 export const Delivery = model('Delivery', delivery);

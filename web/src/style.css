@@ -8,3 +8,10 @@ article.succeeded { border-color: #1f8a5b; } article.dead { border-color: #c43d3
 @media (max-width: 40rem) { .cols { grid-template-columns: minmax(0, 1fr); } }
 article.pulled { border-color: #3569b8; }
 form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .75rem; }
+.stats { margin: 1rem 0; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; }
+.stats-card { border: 1px solid #8a8f98; border-left: 4px solid #3569b8; border-radius: .25rem; padding: .25rem .8rem; }
+.stats-card h3 { margin: .5rem 0; }
+.stats-card dl { margin: .5rem 0; }
+.stats-card dl div { display: flex; justify-content: space-between; gap: .75rem; padding: .2rem 0; }
+.stats-card dd { margin: 0; font-variant-numeric: tabular-nums; }

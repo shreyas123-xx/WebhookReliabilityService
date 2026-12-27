@@ -9,11 +9,17 @@ import { verifyReceipt } from './receipts.js';
 
 await connect();
 const active = new Map(); // per-destination cap; valid for a single worker process
+const retryHistory = new Map(); // refreshed when a delivery is picked up
 
 new Worker(QUEUE, async (job, token) => {
   const delivery = await Delivery.findById(job.data.deliveryId).populate('event destination');
   if (!delivery?.event || ['succeeded', 'pulled'].includes(delivery.status)) return;
   const { destination: dest, event } = delivery;
+  const recent = await Delivery.find({ destination: dest._id, attempts: { $exists: true, $ne: [] } })
+    .select('attempts').sort({ updatedAt: -1 }).limit(20).lean();
+  const history = recent.flatMap((item) => item.attempts || [])
+    .sort((a, b) => new Date(a.at) - new Date(b.at)).slice(-100);
+  retryHistory.set(delivery.id, history);
   if (dest.paused) {
     await job.moveToDelayed(Date.now() + 15000, token);
     throw new DelayedError();
@@ -34,7 +40,8 @@ new Worker(QUEUE, async (job, token) => {
       'x-signature': sign(process.env.DELIVERY_SECRET, ts, body),
     });
     attempt.status = res.status;
-    attempt.receiptVerified = verifyReceipt(res.headers['x-receipt'], event.id, process.env.RECEIPT_SECRET);
+    attempt.receipt = res.headers['x-receipt'] ?? null;
+    attempt.receiptVerified = verifyReceipt(attempt.receipt, event.id, process.env.RECEIPT_SECRET);
     if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}`);
   } catch (e) {
     attempt.error = e.message;
@@ -49,8 +56,11 @@ new Worker(QUEUE, async (job, token) => {
     $push: { attempts: attempt },
     ...(!attempt.error ? { status: 'succeeded' } : last ? { status: 'dead' } : {}),
   });
+  history.push(attempt);
+  if (!attempt.error || last) retryHistory.delete(delivery.id);
+  else retryHistory.set(delivery.id, history.slice(-100));
   // Remediation: pause a destination after repeated failures.
   await Destination.updateOne({ _id: dest._id }, attempt.error ? { $inc: { failureStreak: 1 } } : { failureStreak: 0 });
   if (attempt.error) await Destination.updateOne({ _id: dest._id, failureStreak: { $gte: dest.pauseAfter } }, { paused: true });
   if (attempt.error) throw permanent ? new UnrecoverableError(attempt.error) : new Error(attempt.error);
-}, { connection, concurrency: 20, settings: { backoffStrategy: (made, type, err, job) => nextDelay(made, job.data.policy) } });
+}, { connection, concurrency: 20, settings: { backoffStrategy: (made, type, err, job) => nextDelay(made, job.data.policy, retryHistory.get(job.data.deliveryId) || []) } });

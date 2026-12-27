@@ -34,6 +34,24 @@ Delivery is **at-least-once**. A crash after a consumer accepts a request but be
 - Demo secrets and unauthenticated Mongo/Redis are for local use only.
 
 ## Roadmap
-1. Adaptive retry delays (`server/src/retryPolicy.js`)
-2. Receipt verification (`server/src/receipts.js`)
-3. Destination stats panel (`web/src/Stats.jsx`)
+No planned items.
+
+## Prompt log
+
+### Adaptive destination retry delays
+
+- **Prompt:** “Make `nextDelay` adapt to each destination's recent success rate, latency and error codes. Add jitter, load the history in `worker.js`, and write tests. do this and document”
+- **Response:** Updated the retry policy to use recent delivery attempt history loaded by the worker, account for success rate, latency, and HTTP error codes, and add bounded jitter. Added retry policy tests and recorded this work here.
+- **Purpose:** Make retry timing reflect each destination’s recent behavior and verify the delay rules with tests.
+
+### Receipt verification and timeline
+
+- **Prompt:** “Implement `verifyReceipt` with HMAC-SHA256 and a timing-safe comparison. Store the raw receipt with each attempt, show its status in the timeline, and write tests. do the same”
+- **Response:** Implemented timing-safe HMAC-SHA256 receipt checks, persisted the raw receipt and verification result on each attempt, displayed receipt status in the delivery timeline, and added tests.
+- **Purpose:** Validate consumer receipts for the correct event, retain them for inspection, and make verification outcomes visible.
+
+### Destination delivery statistics
+
+- **Prompt:** “Build the `Stats` component to show success rate, attempt count and average latency per destination from the `deliveries` prop. last one”
+- **Response:** Built a per-destination stats panel with delivery success rate, total attempts, and average attempt latency. Added unit tests for aggregation and documented the result here.
+- **Purpose:** Give the operator a quick summary of delivery outcomes and performance for each destination.

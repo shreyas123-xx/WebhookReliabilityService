@@ -53,7 +53,7 @@ export default function App() {
           <Stats deliveries={detail.deliveries} />
           {detail.deliveries.map((d) => <article key={d._id} className={d.status}>
             <h2>{d.destination?.name}: {d.status}{d.replay ? ` (replay by ${d.requestedBy}, ${new Date(d.createdAt).toLocaleString()})` : ''}</h2>
-            <ol>{d.attempts.map((a, i) => <li key={i}>{new Date(a.at).toLocaleTimeString()}, {a.status || 'no response'}, {a.ms} ms {a.error}</li>)}</ol>
+            <ol>{d.attempts.map((a, i) => <li key={i}>{new Date(a.at).toLocaleTimeString()}, {a.status || 'no response'}, {a.ms} ms {a.error} — receipt: {a.receiptVerified === true ? 'verified' : a.receiptVerified === false ? 'invalid' : 'not checked'}</li>)}</ol>
           </article>)}
         </section>}
       </div>
