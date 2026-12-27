@@ -37,9 +37,6 @@ Delivery is **at-least-once**. A crash after a consumer accepts a request but be
 - `REDACT_FIELDS` masks the admin view only; consumers get the original payload.
 - Demo secrets and unauthenticated Mongo/Redis are for local use only.
 
-## Roadmap
-No planned items.
-
 ## COdeZero dvelopment log
 
 ### Adaptive destination retry delays
