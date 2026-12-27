@@ -1,0 +1,50 @@
+x-server: &server
+  build: ./server
+  restart: on-failure
+  environment:
+    MONGO_URL: mongodb://mongo:27017/webhooks?replicaSet=rs0
+    REDIS_HOST: redis
+    ADMIN_KEY: ${ADMIN_KEY:-dev-admin-key}
+    INGEST_SECRET: ${INGEST_SECRET:-dev-ingest-secret}
+    DELIVERY_SECRET: ${DELIVERY_SECRET:-dev-delivery-secret}
+    RECEIPT_SECRET: ${RECEIPT_SECRET:-dev-receipt-secret}
+    ADMIN_KEYS: ${ADMIN_KEYS:-}
+    PAYLOAD_KEY: ${PAYLOAD_KEY:-}
+    REDACT_FIELDS: ${REDACT_FIELDS:-password,card,token}
+    RETENTION_DAYS: ${RETENTION_DAYS:-30}
+    ALLOWED_HOSTS: healthy,flaky,sandbox
+  depends_on:
+    mongo: { condition: service_healthy }
+    redis: { condition: service_started }
+services:
+  mongo:
+    image: mongo:7
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    volumes: [mongo:/data/db]
+    healthcheck:
+      test: mongosh --quiet --eval "try{rs.status()}catch(e){rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]})}; if(!db.hello().isWritablePrimary) quit(1)"
+      interval: 5s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    volumes: [redis:/data]
+  api:
+    <<: *server
+    command: node src/api.js
+    ports: ["127.0.0.1:4000:4000"]
+  dispatcher: { <<: *server, command: node src/dispatcher.js }
+  worker: { <<: *server, command: node src/worker.js }
+  healthy: { <<: *server, command: node src/consumer.js, depends_on: {} }
+  sandbox: { <<: *server, command: node src/consumer.js, depends_on: {} }
+  flaky:
+    build: ./server
+    command: node src/consumer.js
+    environment: { FAIL_RATE: "0.7", DELAY_MS: "1500", DELIVERY_SECRET: "${DELIVERY_SECRET:-dev-delivery-secret}", RECEIPT_SECRET: "${RECEIPT_SECRET:-dev-receipt-secret}" }
+  web:
+    image: node:22-alpine
+    working_dir: /app
+    volumes: [./web:/app]
+    command: sh -c "npm install && npm run dev -- --host"
+    ports: ["127.0.0.1:5173:5173"]
+volumes: { mongo: {}, redis: {} }
