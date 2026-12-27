@@ -1,6 +1,10 @@
 # Webhook Reliability Service
 
-Durable webhook delivery on MongoDB, Express, React, Node and BullMQ. A learning project, not a replacement for Svix, Hookdeck or Convoy.
+Webhook Reliability Service is a learning project for building dependable webhook delivery. It accepts signed, idempotent events, stores events and their pending deliveries in MongoDB, and dispatches work through Redis and BullMQ to destination endpoints.
+
+The worker signs outgoing requests, retries failures with destination-aware backoff, and records each attempt's response, latency, and receipt verification result. The React dashboard shows delivery history and destination stats, supports replaying events, and provides a pull fallback for paused or failing destinations. The project uses Node.js, Express, MongoDB, Redis, BullMQ, and React.
+
+This repository is intended for learning and local development; it is not a replacement for a managed webhook platform.
 
 ```
 producer -> API -> Mongo (event + pending deliveries, one transaction)
